@@ -23,8 +23,8 @@ Activate when the user asks how to install Cutver, set up the Cutver CLI, downlo
    - Rust / Cargo environment: use `cargo install cutver`.
    - Standalone / Container / CI: download precompiled GitHub release binary or use container image.
 2. **Build Variant**:
-   - Lean `cutver` (~1.25 MB): the core engine, for minimal CI runners.
-   - `cutver-plugins` (~5 MB): adds the WebAssembly plugin runtime (`cutver plugin add/remove/list`). In a lean build, running `cutver plugin <subcommand>` prints "this build of cutver was compiled without the 'plugins' feature, so 'cutver plugin <op>' is unavailable" plus a "Fix: install or build a plugin-enabled cutver" hint, and exits `1`; `cutver plugin --help` still prints help and exits `0`. No flag enables the runtime.
+   - The release publishes one archive per target, `cutver-plugins`: the WebAssembly plugin runtime is linked in, so `cutver plugin add/remove/list` works. Every package manager, the `:plugins` container image and `cargo install cutver --features plugins` give that same build.
+   - The lean core — the engine with no runtime — is built from source with `cargo install cutver`; no release archive carries it. In a lean build, running `cutver plugin <subcommand>` prints "this build of cutver was compiled without the 'plugins' feature, so 'cutver plugin <op>' is unavailable" plus a "Fix: install or build a plugin-enabled cutver" hint, and exits `1`; `cutver plugin --help` still prints help and exits `0`. No flag enables the runtime.
 3. **Binary Verification**:
    - Check each downloaded archive against `SHA256SUMS`, then verify `SHA256SUMS` itself with Cosign against `SHA256SUMS.bundle` and the release's signing identity.
 
