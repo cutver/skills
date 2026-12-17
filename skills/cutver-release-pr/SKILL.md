@@ -17,6 +17,7 @@ Activate when asked to set up, troubleshoot, or rehearse rolling Release PRs on 
 - Never bypass `[release_notes]` or minor/major compatibility trailers (`NO-BREAKING-CHANGE:` / `BREAKING CHANGE:`).
 - Phase B must pass notes via a file path (committed `.github/releases/<tag>.md` or temp file outside the worktree), never `--notes-file -`, which `--json` forbids.
 - Recommend a GitHub App token whenever pushing the Release PR branch must trigger CI or pushing the tag must trigger downstream workflows (`GITHUB_TOKEN` pushes do not trigger workflows).
+- Omit `[skip ci]` from `cutver.toml`'s `[git] commit_message`: GitHub copies commit subjects into squash-merge bodies, preventing `on: push` from auto-triggering Phase B on merge.
 
 ## Decision Gates
 
