@@ -1,0 +1,14 @@
+{
+  "name": "@cutver/skills",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Official agent skills catalog for the Cutver 2.x release ecosystem",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "license": "MIT"
+}

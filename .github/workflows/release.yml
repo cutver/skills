@@ -1,0 +1,153 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "SemVer bump level"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+      first_release:
+        description: "First release (tag current package.json version without bumping)"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Simulate release without committing, pushing, or tagging"
+        required: false
+        default: false
+        type: boolean
+      resume-tag:
+        description: "Tag of a release whose publish failed (pair with resume-commit to finish without bumping)"
+        required: false
+      resume-commit:
+        description: "Commit SHA printed by the failed release run"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cutver-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version and Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mint Cutver bot token
+        id: bot-token
+        if: env.CUTVER_APP_ID != '' && env.CUTVER_APP_PRIVATE_KEY != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.CUTVER_APP_ID }}
+          private-key: ${{ secrets.CUTVER_APP_PRIVATE_KEY }}
+        env:
+          CUTVER_APP_ID: ${{ secrets.CUTVER_APP_ID }}
+          CUTVER_APP_PRIVATE_KEY: ${{ secrets.CUTVER_APP_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ steps.bot-token.outputs.token || github.token }}
+
+      - name: Configure release commit identity
+        run: |
+          git config --global user.name "cutver-release[bot]"
+          git config --global user.email "${{ secrets.CUTVER_APP_ID || 'github-actions' }}+cutver-release[bot]@users.noreply.github.com"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Cutver CLI (with plugins)
+        uses: cutver/setup@v1
+        with:
+          github-token: ${{ steps.bot-token.outputs.token || github.token }}
+          plugins: "true"
+
+      - name: Restore declared plugins
+        env:
+          GITHUB_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+        run: cutver plugin restore
+
+      - name: Validate configuration and changelog
+        env:
+          GITHUB_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+        run: cutver doctor --check-changelog
+
+      - name: Cut release commit (or resume deferred publish)
+        id: cutver
+        env:
+          BUMP: ${{ inputs.bump || 'auto' }}
+          FIRST_RELEASE: ${{ inputs.first_release }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RESUME_TAG: ${{ inputs.resume-tag }}
+          RESUME_COMMIT: ${{ inputs.resume-commit }}
+          GITHUB_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ -n "$RESUME_TAG" ] || [ -n "$RESUME_COMMIT" ]; then
+            if [ -z "$RESUME_TAG" ] || [ -z "$RESUME_COMMIT" ]; then
+              echo "::error::resume-tag and resume-commit must be provided together."
+              exit 1
+            fi
+            git cat-file -e "${RESUME_COMMIT}^{commit}"
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "deferred=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$RESUME_TAG" >> "$GITHUB_OUTPUT"
+            echo "commit=$RESUME_COMMIT" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          args=(--defer-publish)
+          if [ "$FIRST_RELEASE" = "true" ]; then args+=(--first-release); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          cutver release bump "$BUMP" "${args[@]}"
+
+      - name: Require bump outputs
+        if: inputs.dry_run != true && steps.cutver.outputs.released == ''
+        run: |
+          echo "::error::cutver release bump emitted no released output; aborting publish."
+          exit 1
+
+      - name: Render release notes
+        if: inputs.dry_run != true && steps.cutver.outputs.released == 'true'
+        run: |
+          cutver changelog latest --template .github/templates/cutver/RELEASE.md > "$RUNNER_TEMP/RELEASE_NOTES.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/RELEASE_NOTES.md"; then
+            echo "::error::Rendered release notes are empty."
+            exit 1
+          fi
+
+      - name: Publish release
+        if: inputs.dry_run != true && steps.cutver.outputs.released == 'true'
+        env:
+          GITHUB_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          cat "$RUNNER_TEMP/RELEASE_NOTES.md" | cutver release publish \
+            --tag "${{ steps.cutver.outputs.tag }}" \
+            --commit "${{ steps.cutver.outputs.commit }}" \
+            --notes-file -
+
+      - name: Promote draft release
+        if: inputs.dry_run != true && steps.cutver.outputs.released == 'true'
+        env:
+          TAG: ${{ steps.cutver.outputs.tag }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
+        run: |
+          if ! gh release view "$TAG" --json isDraft >/dev/null; then
+            echo "::error::No draft GitHub Release found for $TAG after cutver release publish."
+            exit 1
+          fi
+          gh release edit "$TAG" --draft=false --prerelease=false --latest=true

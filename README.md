@@ -13,6 +13,9 @@ teaching AI coding assistants (Claude Code, Cursor, Codex, Copilot, Pi, Antigrav
 Cutver's canonical noun-first CLI, two-phase releases, `schemaVersion: 1` `--json` contract,
 rolling Release PRs (`cutver/release-pr`), sibling MCP server (`cutver-mcp`), `[gates]`, and WASM/process plugins.
 
+[![CI](https://github.com/cutver/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/cutver/skills/actions/workflows/ci.yml)
+[![Release](https://github.com/cutver/skills/actions/workflows/release.yml/badge.svg)](https://github.com/cutver/skills/actions/workflows/release.yml)
+[![released with: cutver](https://img.shields.io/badge/released%20with-cutver-0969da?style=flat-square&logo=git&logoColor=white)](https://github.com/cutver/cutver)
 [![Skills: 12](https://img.shields.io/badge/skills-12-0969da?style=flat-square)](skills)
 [![Cutver: 2.2+](https://img.shields.io/badge/cutver-2.2%2B-339933?style=flat-square)](https://github.com/cutver/cutver)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
