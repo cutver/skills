@@ -83,7 +83,12 @@ jobs:
       - name: Validate configuration and changelog
         env:
           GITHUB_TOKEN: ${{ steps.bot-token.outputs.token || github.token }}
-        run: cutver doctor --check-changelog
+        run: |
+          if [ -f CHANGELOG.md ]; then
+            cutver doctor --check-changelog
+          else
+            cutver doctor
+          fi
 
       - name: Cut release commit (or resume deferred publish)
         id: cutver
