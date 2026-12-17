@@ -1,49 +1,53 @@
 ---
 name: cutver-init
-description: "Trigger: cutver init, init cutver, onboard cutver, scaffold cutver, configure cutver. Autodiscover workspace manifests and generate canonical cutver.toml configuration."
+description: "Trigger: cutver config init, cutver init, init cutver, onboard cutver, scaffold cutver, configure cutver. Autodiscover manifests and generate Cutver 2.x cutver.toml."
 license: Apache-2.0
 metadata:
   author: cutver
-  version: "2.0"
+  version: "3.0"
 ---
 
 ## Activation Contract
-Activate when the user asks to initialize, scaffold, onboard, or configure Cutver in a workspace, or runs commands matching `cutver init`.
+Activate when asked to initialize, scaffold, onboard, or update `cutver.toml` in a repository or monorepo.
 
 ## Hard Rules
-- Always run discovery from the workspace repository root.
-- Never overwrite an existing `cutver.toml` without explicit user confirmation.
-- Respect monorepo workspace configurations; never configure subprojects as separate roots unless explicitly requested.
-- Ensure all discovered manifest paths exist before generating configuration.
+- Use canonical 2.x noun-first syntax: `cutver config init` (never `cutver init`).
+- Never declare `[project]` in `cutver.toml`: removed in 1.0.0 and refused closed on load.
+- Never overwrite an existing `cutver.toml` without explicit user confirmation (`--force` resets manual settings and template).
+- Preview with `--dry-run --json` before mutating an existing workspace.
+- Run from the repository root or pass `--root <PATH>` explicitly; never split monorepo members into separate roots unless requested.
 
 ## Decision Gates
-1. **Workspace Layout Detection**:
-   - Single package: detect `Cargo.toml`, `package.json`, `pyproject.toml`, or `build.gradle*` at root.
-   - Monorepo: detect workspace members across Cargo (`[workspace.members]`), npm/pnpm/yarn/bun (`workspaces` in `package.json` or `pnpm-workspace.yaml`), Gradle (`settings.gradle*`), or Python uv/poetry workspaces.
-2. **Configuration Mode**:
-   - Conventional mode (default): standard keep-a-changelog with conventional commit parsing.
-   - Template mode: an inline `[changelog] template` string or a `[changelog] template_file` path; `template` wins when both are set.
+
+| Situation | Command |
+| :--- | :--- |
+| Fresh repository (no `cutver.toml`) | `cutver config init` (add `--no-template` to skip `.github/templates/cutver/RELEASE.md`) |
+| Existing `cutver.toml`, new manifests added | `cutver config init --update` (appends missing manifests without touching existing tables) |
+| Rebuild `cutver.toml` from scratch | Confirm with user first, then `cutver config init --force` |
+| Machine inspection / automation | Append `--dry-run --json` (`schemaVersion: 1`) |
 
 ## Execution Steps
-1. Scan the repository root and subdirectories to identify manifests (`Cargo.toml`, `package.json`, `pyproject.toml`, `build.gradle*`, `tauri.conf.json`).
-2. Verify whether `cutver.toml` already exists. `cutver init` never prompts: with the file present it exits `1` and names both options in the error.
-   - Add newly discovered manifests, keeping existing settings: `cutver init --update`.
-   - Overwrite the file and the default template: `cutver init --force`, only after user confirmation.
-3. Execute initialization command:
+1. Preview discovery without touching disk:
    ```bash
-   cutver init
+   cutver config init --dry-run --json
    ```
-   There is no `--yes` flag. Also available: `-p/--path <DIR>` (target directory) and `--no-template` (visible alias `--nt`, skips `.github/templates/cutver/RELEASE.md`).
-4. Verify the generated `cutver.toml` by running:
+2. Check whether `cutver.toml` already exists (`cutver config init` never prompts; it exits `1` when present).
+3. Run the matching command:
    ```bash
-   cutver doctor
+   cutver config init              # fresh repo
+   cutver config init --update     # append newly discovered manifests
+   ```
+4. Validate the resulting configuration and manifests:
+   ```bash
+   cutver doctor --check-changelog
    ```
 
 ## Output Contract
-- Report detected manifest types and paths.
-- Display generated `cutver.toml` summary (manifest list, changelog mode, git tag settings).
-- State doctor verification status (`cutver doctor` exit code 0 confirmation).
+- Report discovered manifest paths and kinds (`cargo-package`, `json`, `pyproject`, `gradle`, `toml`, `plugin`).
+- Summarize generated `cutver.toml` tables (`[[manifest]]`, `[changelog]`, `[git]`).
+- Confirm `cutver doctor --check-changelog` exit status (`0` healthy, `1` config error, `2` drift).
 
 ## References
-- `cutver.toml` specification: `https://github.com/cutver/cutver#configuration`
-- Manifest types: Cargo (`cargo-package`), JSON (`json`), TOML/pyproject (`pyproject`), Gradle (`gradle`).
+- CLI command: `cutver config init [--update] [--force] [--no-template] [--dry-run] [--json] [--root <PATH>]`
+- Configuration reference: `https://github.com/cutver/cutver/blob/main/docs/reference/configuration.md`
+- Manifest reference: `https://github.com/cutver/cutver/blob/main/docs/reference/manifests.md`

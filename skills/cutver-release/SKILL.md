@@ -1,64 +1,61 @@
 ---
 name: cutver-release
-description: "Trigger: cutver bump, cutver release, cut release, bump version, semver bump, first release. Execute safe semantic version bumps with mandatory dry-run simulation and health checks."
+description: "Trigger: cutver release plan, cutver release bump, cutver release publish, cutver bump, cut release, semver bump, prerelease channel, resume publish. Plan, cut, and publish Cutver 2.x releases."
 license: Apache-2.0
 metadata:
   author: cutver
-  version: "2.0"
+  version: "3.0"
 ---
 
 ## Activation Contract
-Activate when the user requests a version bump, cutting a release, creating a new tag, or running `cutver bump`/`cutver release`.
+Activate when asked to plan a release, cut a SemVer bump, promote a prerelease channel, run a two-phase release, or resume an interrupted publish.
 
 ## Hard Rules
-- GOLDEN RULE: ALWAYS execute `cutver bump auto --dry-run` (or explicit level with `--dry-run`) FIRST before mutating files or creating git commits/tags.
-- Verify clean working tree (`git status --porcelain` must be empty) before applying any mutating release.
-- Use `--first-release` for initial project release without incrementing version.
-- Ensure `floating_major_tag` is respected when configured.
-- Never force git pushes or bypass doctor verification.
+- GOLDEN RULE: ALWAYS run `cutver release plan [level] --json` (read-only) before any mutating `release bump` or `release publish`.
+- Use canonical 2.x noun-first commands (`cutver release plan`, `cutver release bump`, `cutver release publish`), never legacy `cutver bump`/`cutver publish`.
+- Require a clean working tree (`git status --porcelain` empty; untracked `.cutver/attestations/` files are exempt, tracked edits are refused).
+- Never bypass `[release_notes]`, `[gates]`, `[needs.<phase>]`, or minor/major compatibility trailers (`NO-BREAKING-CHANGE:` / `BREAKING CHANGE:`).
+- Pass `--no-push` ONLY together with `--defer-publish`; without `--defer-publish` it fails closed.
+- Under `--json`, `cutver release publish` forbids `--notes-file -` (pass a file path outside the worktree or `.github/releases/<tag>.md`).
 
 ## Decision Gates
-1. **Bump Level Selection**:
-   - `auto` (default): deduct semver increment (`patch`, `minor`, `major`) automatically from conventional commits.
-   - Explicit level: user specified `patch`, `minor`, or `major`.
-2. **First Release vs Standard Bump**:
-   - Initial release: pass `--first-release` to tag current version without bumping numbers.
-   - Standard release: calculate increment from previous tag.
-3. **Dry-Run Confirmation**:
-   - Simulation mode (`--dry-run`): parse output and present planned changes to user.
-   - Execution mode: execute mutating bump only after plan confirmation.
+
+| Goal | Command |
+| :--- | :--- |
+| Inspect next version, manifests, rendered notes, gates, needs, blockers | `cutver release plan auto --json` |
+| One-shot local simulation | `cutver release bump auto --dry-run --json` |
+| First release (tag current manifest version without incrementing) | `cutver release bump auto --first-release --defer-publish` |
+| Prerelease ladder (`alpha`, `beta`, `rc`) or promotion (`stable`) | Add `--channel alpha\|beta\|rc\|stable` to `plan` and `bump` |
+| Two-phase cut (push branch, defer tag/publish until CI gates pass) | `cutver release bump auto --defer-publish` then `cutver release publish --tag <TAG> --commit <SHA>` |
+| Local-only deferred cut (for Release PRs; no branch or tag push) | `cutver release bump auto --defer-publish --no-push --json` |
+| Recover failed closing phase without re-tagging | `cutver release publish --resume --tag <TAG> --commit <SHA>` |
 
 ## Execution Steps
-1. Verify git working tree is clean:
+1. Check health and compute the read-only release plan:
    ```bash
-   git status --porcelain
+   cutver doctor --check-changelog --check-notes
+   cutver release plan auto --json
    ```
-   Halt if uncommitted changes exist.
-2. Run diagnostic health check:
+2. Resolve any reported `blockers` (unmet `[needs]`, missing `.github/releases/<tag>.md`, missing `NO-BREAKING-CHANGE:` on minor/major, dirty tree).
+3. Present the plan (`current_version -> next_version`, `tag`, `manifests[]`, `notes`, `gates`, `needs`) and obtain explicit user confirmation before mutating.
+4. Execute Phase 1 (bump) — prefer `--defer-publish` when CI/smoke checks must gate tagging:
    ```bash
-   cutver doctor --check-changelog
+   cutver release bump auto --defer-publish --json
    ```
-   Halt if exit code is non-zero.
-3. Simulate bump in dry-run mode:
+5. Execute Phase 2 (closing phase) once gates are attested:
    ```bash
-   cutver bump auto --dry-run
+   cutver release publish --tag v1.3.0 --commit <SHA> --notes-file .github/releases/v1.3.0.md --json
    ```
-   (Replace `auto` with `patch`/`minor`/`major` or add `--first-release` as selected).
-4. Present simulated plan to user: current version, target version, affected manifests, commit summary.
-5. Upon user confirmation, execute the mutating bump:
+6. If Phase 2 fails mid-publish after tagging, resume from the first unattested `[publish]` command:
    ```bash
-   cutver bump auto
-   ```
-6. Verify resulting commit and tag:
-   ```bash
-   git show --stat HEAD
-   cutver doctor
+   cutver release publish --resume --tag v1.3.0 --commit <SHA> --json
    ```
 
 ## Output Contract
-- Dry-run preview summary: old version, new version, bump type, manifests to update.
-- Mutated state summary: updated files, generated commit hash, created tag name, push status.
+- Plan summary: `current_version -> next_version`, `tag`, `channel`, affected `manifests[]`, `gates`, `needs`, `blockers`.
+- Mutation summary: commit SHA, deferred vs published status, tag/floating major tag state, and `publish_commands_run`.
 
 ## References
-- CLI Bump command: `cutver bump [auto|patch|minor|major] [--dry-run] [--first-release]`
-- Preflight doctor check: `cutver doctor --check-changelog`
+- CLI Reference: `https://github.com/cutver/cutver/blob/main/docs/reference/cli.md`
+- Pipeline & Atomicity: `https://github.com/cutver/cutver/blob/main/docs/internals/pipeline.md`
+- Release Resume: `https://github.com/cutver/cutver/blob/main/docs/internals/release-resume.md`

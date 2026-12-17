@@ -1,62 +1,45 @@
 ---
 name: cutver-changelog
-description: "Trigger: cutver changelog, changelog latest, cutver changelog show, extract release notes, changelog template. Extract release notes and render changelog templates for releases and PRs."
+description: "Trigger: cutver changelog, changelog latest, cutver changelog show, extract release notes, changelog template. Extract changelogs and render MiniJinja release templates."
 license: Apache-2.0
 metadata:
   author: cutver
-  version: "2.0"
+  version: "3.0"
 ---
 
 ## Activation Contract
-Activate when the user asks to view, extract, preview, or render release notes, changelogs, or PR descriptions using Cutver.
+Activate when asked to extract changelog entries, render MiniJinja release templates, inspect changelog context JSON, or distinguish `CHANGELOG.md` from curated `.github/releases/<tag>.md` notes.
 
 ## Hard Rules
-- Never mutate `CHANGELOG.md` directly via ad-hoc string replacement or file writes; use `cutver bump` for automated updates.
-- Use `cutver changelog latest` to extract notes for the current/most recent release.
-- Use `cutver changelog show <version>` to extract historical release notes.
-- Emit cleanly formatted markdown suitable for piping into GitHub Releases (`gh release create`) or release notifications.
+- Never hand-edit `CHANGELOG.md` to fake a release; `cutver release bump` owns `CHANGELOG.md` generation.
+- Keep the two layers distinct: `CHANGELOG.md` is Cutver's deterministic commit render; `.github/releases/<tag>.md` (when `[release_notes]` is configured) is the curated human release body.
+- Use `cutver release plan --json` (`notes` field) to preview the next unreleased entry before bumping.
+- When piping notes to `cutver release publish --json`, write to a file path outside the worktree (never `--notes-file -`, which `--json` refuses).
 
 ## Decision Gates
-1. **Target Selection**:
-   - Latest release: use `latest`.
-   - Historical release: use `show <version>` with explicit semver tag.
-2. **Header Inclusions**:
-   - Release body for GitHub/GitLab: default (omits outer version header).
-   - Document view: pass `--include-header` to retain markdown H2 release title and date.
-3. **Template Engine**:
-   - Built-in format: default keep-a-changelog markdown rendering.
-   - Custom template: pass `--template <path>` referencing a MiniJinja template.
+
+| Goal | Command |
+| :--- | :--- |
+| Preview unreleased entry before bumping | `cutver release plan auto --json` (read `notes`) |
+| Extract latest released entry (GitHub Release body) | `cutver changelog latest` |
+| Extract latest entry keeping H2 version/date header | `cutver changelog latest --include-header` |
+| Extract a historical version | `cutver changelog show <version>` |
+| Render with a custom MiniJinja template | `cutver changelog latest --template <path>` |
+| Inspect full template context schema | `cutver changelog latest --json` |
 
 ## Execution Steps
-1. Determine release version target (latest vs specific version).
-2. For latest release notes:
+1. Choose the target (`latest`, `show <version>`, or `release plan --json` for unreleased commits).
+2. Run the extraction command (pass `--root <PATH>` if outside the repo root):
    ```bash
-   cutver changelog latest
+   cutver changelog latest --template .github/templates/cutver/RELEASE.md > "$RUNNER_TEMP/RELEASE_NOTES.md"
    ```
-   Or with header:
-   ```bash
-   cutver changelog latest --include-header
-   ```
-3. For historical release notes:
-   ```bash
-   cutver changelog show <version>
-   ```
-4. For custom template rendering:
-   ```bash
-   cutver changelog latest --template <template-path>
-   ```
-5. Direct output to terminal, pipe to file, or pass to downstream release tool:
-   ```bash
-   cutver changelog latest > RELEASE_NOTES.md
-   ```
+3. Verify the rendered file is non-empty before handing it to `cutver release publish --notes-file`.
 
 ## Output Contract
-- Stream extracted markdown release notes to standard output.
-- On a terminal with colors on, headings, categories, and bullets are styled and markdown links become OSC 8 hyperlinks whose URLs are repeated in a footnote section.
-- Colors are off when the stream is not a TTY, `NO_COLOR` is non-empty, or `CLICOLOR=0`; a `CLICOLOR_FORCE` value other than `0` forces them on. With colors off the markdown is printed byte-for-byte unstyled, so redirected output stays clean.
-- Validate that extracted notes are non-empty and correspond to the requested release target.
+- Emit unstyled byte-for-byte markdown when stdout is redirected (or when `NO_COLOR` is set / `CLICOLOR=0`).
+- Confirm non-empty output matching the intended release tag/version.
 
 ## References
-- Subcommands: `cutver changelog latest`, `cutver changelog show <version>`
-- Template support: MiniJinja context, partial list — `version`, `previous_version`, `tag`, `date`, `is_prerelease`, `repo_owner`, `repo_name`, `compare_url`, the category blocks (`breaking`, `features`, `fixes`, `perf`, `refactor`, `docs`, `maintenance`, `other`, `all_changes`), `commits`, `contributors`.
-- Full context of the installed build: `cutver changelog latest --json`. Template keys: `docs/reference/configuration.md` `[changelog]`. Filters and commit fields: `docs/templates/release-notes.md`.
+- Subcommands: `cutver changelog latest`, `cutver changelog show <version>`, `cutver changelog open [TARGET]`
+- Template variables & filters: `https://github.com/cutver/cutver/blob/main/docs/templates/release-notes.md`
+- Machine contract: `https://github.com/cutver/cutver/blob/main/docs/internals/machine-contract.md`
