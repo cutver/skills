@@ -6,7 +6,7 @@ resolving `cutver` from `PATH`.
 
 > **Elicitation requirement:** Read-only tools (`release_plan`, `doctor`, `changelog_*`, `gate_list`,
 > `plugin_list|info|search`, `repo_url`) work in every MCP client. Mutating tools (`release_bump`,
-> `release_publish`, `config_init`, `gate_*`, `plugin_*`) require the host to advertise
+> `release_promote`, `release_publish`, `config_init`, `gate_*`, `plugin_*`) require the host to advertise
 > `capabilities.elicitation`; hosts without it receive a typed `elicitation_unsupported` refusal.
 
 ---
@@ -142,14 +142,89 @@ Workspace `.vscode/mcp.json`:
 
 ## OpenCode
 
-Project or user `opencode.json`:
+Project or user `opencode.json` (or `opencode.jsonc`):
 
 ```json
 {
   "mcp": {
     "cutver": {
       "type": "local",
-      "command": ["cutver-mcp"]
+      "command": ["cutver-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+---
+
+## Gemini CLI
+
+CLI registration:
+
+```bash
+gemini mcp add --scope user cutver -- cutver-mcp
+```
+
+Or user/project settings (`~/.gemini/settings.json` or `.gemini/settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "cutver": {
+      "command": "cutver-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+---
+
+## Windsurf
+
+Global config (`~/.codeium/windsurf/mcp_config.json` on macOS/Linux, `%USERPROFILE%\.codeium\windsurf\mcp_config.json` on Windows):
+
+```json
+{
+  "mcpServers": {
+    "cutver": {
+      "command": "cutver-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+---
+
+## Cline
+
+Global/CLI config (`~/.cline/data/settings/cline_mcp_settings.json`) or manage via the Cline MCP Servers panel in VS Code:
+
+```json
+{
+  "mcpServers": {
+    "cutver": {
+      "command": "cutver-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+---
+
+## Zed
+
+Global settings (`~/.config/zed/settings.json` on macOS/Linux, `%APPDATA%\Zed\settings.json` on Windows). Note that Zed uses `context_servers` instead of `mcpServers`:
+
+```json
+{
+  "context_servers": {
+    "cutver": {
+      "command": "cutver-mcp",
+      "args": []
     }
   }
 }

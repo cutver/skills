@@ -8,7 +8,7 @@ metadata:
 ---
 
 ## Activation Contract
-Activate when asked to connect an MCP host (Claude Desktop, Cursor, or any stdio MCP client) to `cutver-mcp`, understand its 19 tools, or diagnose authorization/locking errors.
+Activate when asked to connect an MCP host (Claude Code/Desktop, Cursor, VS Code, Codex, Gemini CLI, Windsurf, Cline, Zed, OpenCode, Antigravity, Pi, or any stdio MCP client) to `cutver-mcp`, understand its 20 tools, or diagnose authorization/locking errors.
 
 ## Hard Rules
 - Launch **`cutver-mcp` directly** in MCP host configs (`"command": "cutver-mcp"`), not `cutver mcp`, so closing stdio terminates the server cleanly without a wrapper process.
@@ -23,9 +23,9 @@ Activate when asked to connect an MCP host (Claude Desktop, Cursor, or any stdio
 
 | Need / Symptom | Action |
 | :--- | :--- |
-| Wire MCP host (Claude Code/Desktop, Antigravity, Codex, Pi, Cursor, VS Code, OpenCode) | Load `references/host-configs.md` for exact file path and JSON/TOML/CLI snippet |
+| Wire MCP host (Antigravity, Claude Code/Desktop, Codex, Gemini CLI, Pi, Cursor, VS Code, Windsurf, Cline, Zed, OpenCode) | Load `references/host-configs.md` for exact file path and JSON/TOML/CLI snippet |
 | Read-only inspection | Use `release_plan`, `doctor`, `changelog_latest`, `changelog_show`, `gate_list`, `plugin_list|info|search`, `repo_url` (no lock, no elicitation) |
-| Mutating operation | Use `release_bump`, `release_publish`, `config_init`, `gate_attest|add|remove`, `plugin_add|update|remove|restore` (acquires per-root lock + sends `elicitation/create`) |
+| Mutating operation | Use `release_bump`, `release_promote`, `release_publish`, `config_init`, `gate_attest|add|remove`, `plugin_add|update|remove|restore` (acquires per-root lock + sends `elicitation/create`) |
 | `error.code == "elicitation_unsupported"` | Host did not declare `capabilities.elicitation` during `initialize`; use an elicitation-capable host or the CLI directly |
 | `error.code == "busy"` | Another mutating tool holds the lock for that canonical `root`; retry after it finishes (distinct roots run in parallel) |
 
@@ -43,7 +43,7 @@ Activate when asked to connect an MCP host (Claude Desktop, Cursor, or any stdio
 - When diagnosing failures, map the exact typed `error.code` (`elicitation_unsupported`, `authorization_declined`, `busy`, `invalid_root`, `bump`, `publish`, `-32602`) to its root cause.
 
 ## References
-- Host configuration snippets (Antigravity, Claude Code/Desktop, Codex, Pi, Cursor, VS Code, OpenCode): `references/host-configs.md`
+- Host configuration snippets (Antigravity, Claude Code/Desktop, Codex, Gemini CLI, Pi, Cursor, VS Code, Windsurf, Cline, Zed, OpenCode): `references/host-configs.md`
 - MCP integration guide: `https://github.com/cutver/cutver/blob/main/docs/integrations/mcp.md`
-- MCP tool reference (19 tools): `https://github.com/cutver/cutver/blob/main/docs/reference/mcp-tools.md`
+- MCP tool reference (20 tools): `https://github.com/cutver/cutver/blob/main/docs/reference/mcp-tools.md`
 - ADR-0010: `https://github.com/cutver/cutver/blob/main/docs/adr/0010-expose-cutver-through-a-sibling-mcp-binary.md`
