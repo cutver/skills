@@ -22,8 +22,8 @@ Activate when asked to install or upgrade `cutver` (and its sibling binary `cutv
 | Environment | Command |
 | :--- | :--- |
 | Windows (winget) | `winget install cutver.cutver` |
-| Windows (Scoop) | `scoop bucket add row https://github.com/Row0902/scoop-bucket` then `scoop install cutver` |
-| macOS / Linux (Homebrew) | `brew install Row0902/tap/cutver` |
+| Windows (Scoop) | `scoop bucket add cutver https://github.com/cutver/scoop-bucket` then `scoop install cutver` |
+| macOS / Linux (Homebrew) | `brew install cutver/tap/cutver` |
 | Rust / Cargo (with WASM plugins) | `cargo install cutver --locked --features plugins` |
 | Rust / Cargo (lean core, no plugins) | `cargo install cutver --locked` |
 | GitHub Actions CI | `uses: cutver/setup@v1` with `plugins: true` |
