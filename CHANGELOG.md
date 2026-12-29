@@ -1,3 +1,13 @@
+## v1.1.1 — 2026-12-29
+
+### 📚 Documentation
+- **cutver-install**: point Scoop and Homebrew commands to cutver org in [#7](https://github.com/cutver/skills/pull/7) ([a8cff50](https://github.com/cutver/skills/commit/a8cff508ed3e9b76065a24535e7a5fd68e264f0f)) by @Row0902
+- **cutver-mcp**: update tool count to 20 and add Gemini CLI, Windsurf, Cline, and Zed configs ([807e20e](https://github.com/cutver/skills/commit/807e20ea3da478c88215df085ae913d69b1825c5)) by @Row0902
+
+### 👥 Contributors
+@Row0902
+
+[Compare v1.1.0...v1.1.1](https://github.com/cutver/skills/compare/v1.1.0...v1.1.1)
 ## v1.1.0 — 2026-12-17
 
 ### ✨ Features
