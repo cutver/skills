@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/cutver-mark-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/cutver-mark-light.svg">
-  <img alt="Cutver logo: a geometric C monogram combined with an emerald green verified release checkmark, separated by an atomic 45-degree cut" src="assets/cutver-mark-dark.svg" width="84" height="84" />
+  <img alt="Cutver logo: a geometric C monogram cleaved by a Larimar cyan diagonal blade" src="assets/cutver-mark-dark.svg" width="84" height="84" />
 </picture>
 
 # cutver/skills
@@ -15,10 +15,10 @@ rolling Release PRs (`cutver/release-pr`), sibling MCP server (`cutver-mcp`), `[
 
 [![CI](https://github.com/cutver/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/cutver/skills/actions/workflows/ci.yml)
 [![Release](https://github.com/cutver/skills/actions/workflows/release.yml/badge.svg)](https://github.com/cutver/skills/actions/workflows/release.yml)
-[![released with: cutver](https://img.shields.io/badge/released%20with-cutver-0969da?style=flat-square&logo=git&logoColor=white)](https://github.com/cutver/cutver)
-[![Skills: 12](https://img.shields.io/badge/skills-12-0969da?style=flat-square)](skills)
-[![Cutver: 2.2+](https://img.shields.io/badge/cutver-2.2%2B-339933?style=flat-square)](https://github.com/cutver/cutver)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
+[![released with: cutver](https://img.shields.io/badge/released%20with-cutver-096270?style=flat-square&labelColor=0b0e0f&logo=git&logoColor=75ddea)](https://github.com/cutver/cutver)
+[![Skills: 12](https://img.shields.io/badge/skills-12-096270?style=flat-square&labelColor=0b0e0f)](skills)
+[![Cutver: 2.2+](https://img.shields.io/badge/cutver-2.2%2B-196942?style=flat-square&labelColor=0b0e0f)](https://github.com/cutver/cutver)
+[![License: MIT](https://img.shields.io/badge/license-MIT-196942?style=flat-square&labelColor=0b0e0f)](LICENSE)
 
 <p align="center">
   <a href="#installation">Install</a> •
