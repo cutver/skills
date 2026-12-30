@@ -1,3 +1,12 @@
+## v1.1.2 — 2026-12-29
+
+### 📚 Documentation
+- **brand**: align README mark and badges with Larimar palette in [#8](https://github.com/cutver/skills/pull/8) ([505130d](https://github.com/cutver/skills/commit/505130da4dc01dca24cd5f3c2bb5f7d4d6f0c8de)) by @Row0902
+
+### 👥 Contributors
+@Row0902
+
+[Compare v1.1.1...v1.1.2](https://github.com/cutver/skills/compare/v1.1.1...v1.1.2)
 ## v1.1.1 — 2026-12-29
 
 ### 📚 Documentation
